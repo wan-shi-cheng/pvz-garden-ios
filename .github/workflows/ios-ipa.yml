@@ -1,0 +1,116 @@
+name: Build unsigned IPA
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ios-ipa-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build unsigned IPA (macOS runner)
+    runs-on: macos-15
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install npm dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Generate icons and splash screens
+        run: |
+          python3 -m pip install --quiet --break-system-packages pillow || python3 -m pip install --quiet --user pillow
+          python3 tools/make_icons.py
+
+      - name: Sync web assets into iOS project
+        run: npx cap sync ios
+
+      - name: Install CocoaPods dependencies
+        working-directory: ios/App
+        run: |
+          if ! command -v pod >/dev/null 2>&1; then
+            brew install cocoapods
+          fi
+          pod install --repo-update
+
+      - name: Build unsigned app
+        run: |
+          set +e
+          xcodebuild \
+            -workspace ios/App/App.xcworkspace \
+            -scheme App \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGN_ENTITLEMENTS="" \
+            DEVELOPMENT_TEAM="" \
+            build 2>&1 | tee xcodebuild.log | tail -n 60
+          status=${PIPESTATUS[0]}
+          if [ "$status" -ne 0 ]; then
+            echo "::error::xcodebuild failed with exit code $status"
+            grep -n -E "error:|BUILD FAILED" xcodebuild.log | tail -n 40 || true
+            exit "$status"
+          fi
+
+      - name: Package unsigned IPA
+        run: |
+          APP_PATH="build/Build/Products/Release-iphoneos/App.app"
+          if [ ! -d "$APP_PATH" ]; then
+            echo "::error::App.app not found at $APP_PATH"
+            grep -n -E "error:|BUILD FAILED" xcodebuild.log | tail -n 30 || true
+            exit 1
+          fi
+          rm -rf Payload
+          mkdir -p Payload
+          cp -R "$APP_PATH" Payload/
+          zip -qry GardenDefense-unsigned.ipa Payload
+          unzip -l GardenDefense-unsigned.ipa | head -n 15
+          ls -lh GardenDefense-unsigned.ipa
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: GardenDefense-unsigned-ipa
+          path: GardenDefense-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ios-v1.0.${{ github.run_number }}
+          name: 花园保卫战 iOS 未签名 IPA v1.0.${{ github.run_number }}
+          body: |
+            植物大战僵尸 · 花园保卫战（iOS 触屏版 / Capacitor 工程）未签名安装包。
+
+            构建环境：GitHub Actions `macos-15`，`xcodebuild` 关闭签名（`CODE_SIGNING_ALLOWED=NO`），未做任何 Apple 签名。
+
+            **Windows 自签装机步骤**
+            1. 电脑安装 Apple Devices（微软商店）与 Sideloadly。
+            2. iPhone 用数据线连电脑，点「信任此电脑」。
+            3. 把本页 `GardenDefense-unsigned.ipa` 拖进 Sideloadly，填自己的 Apple ID（建议使用 App 专用密码），点 Start。
+            4. iPhone 设置 → 隐私与安全性 → 开发者模式 → 打开并重启。
+            5. iPhone 设置 → 通用 → VPN 与设备管理 → 信任你的开发者证书。
+            6. 免费 Apple ID 签名的包 7 天到期，到期用 Sideloadly 重签即可。
+
+            > 仅用于个人学习与自用；游戏画面与音效均为程序化绘制的原创素材，与任何官方版本无关。
+          files: GardenDefense-unsigned.ipa
+          fail_on_unmatched_files: true

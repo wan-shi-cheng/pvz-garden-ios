@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="花园保卫战">
+<meta name="format-detection" content="telephone=no">
+<meta name="theme-color" content="#16301a">
+<title>植物大战僵尸 · 花园保卫战</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" type="image/png" href="icons/favicon.png">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="app">
+  <canvas id="game" aria-label="游戏画面"></canvas>
+
+  <div id="rotate" class="overlay rotate">
+    <div class="phone"><div class="phone-screen"></div></div>
+    <div class="rotate-title">请横屏游玩</div>
+    <div class="rotate-sub">把手机横过来，花园更宽广</div>
+  </div>
+
+  <div id="menu" class="overlay">
+    <div class="panel menu-panel">
+      <div class="title-wrap">
+        <div class="title">植物大战僵尸</div>
+        <div class="tag">花园保卫战 · iOS 触屏版</div>
+      </div>
+      <div class="diff-row" id="diffRow" role="group" aria-label="难度">
+        <button type="button" class="diff-btn" data-diff="easy">简单</button>
+        <button type="button" class="diff-btn active" data-diff="normal">普通</button>
+        <button type="button" class="diff-btn" data-diff="hard">困难</button>
+      </div>
+      <button type="button" class="btn btn-primary" id="btnStart">开始保卫花园</button>
+      <div class="menu-meta">
+        <span id="bestLine">最佳纪录：暂无</span>
+        <span class="meta-btns">
+          <button type="button" class="chip" id="btnSound">音效：开</button>
+          <button type="button" class="chip" id="btnTips">玩法说明</button>
+        </span>
+      </div>
+      <div class="tips hidden" id="tipsBox">
+        <p>点卡片选植物，再点草坪种下；点阳光收集；选铲子可移除植物。</p>
+        <p>向日葵产阳光，豌豆射手打僵尸，坚果墙挡路，寒冰射手减速，双发射手双倍火力，樱桃炸弹范围爆破。</p>
+        <p>每一行有一台割草机应急；清完 10 波僵尸即防守成功。</p>
+      </div>
+    </div>
+    <div class="credit">同人致敬作品 · 画面与音效均为原创绘制</div>
+  </div>
+
+  <div id="pause" class="overlay hidden">
+    <div class="panel pause-panel">
+      <div class="title small">已暂停</div>
+      <button type="button" class="btn btn-primary" id="btnResume">继续游戏</button>
+      <button type="button" class="btn" id="btnRestart">重新开始</button>
+      <button type="button" class="btn" id="btnPauseSound">音效：开</button>
+      <button type="button" class="btn btn-ghost" id="btnQuit">返回主菜单</button>
+    </div>
+  </div>
+
+  <div id="result" class="overlay hidden">
+    <div class="panel result-panel">
+      <div class="title small" id="resTitle">防守成功！</div>
+      <div class="res-sub" id="resSub"></div>
+      <div class="res-stats" id="resStats"></div>
+      <div class="res-record" id="resRecord"></div>
+      <div class="res-btns">
+        <button type="button" class="btn btn-primary" id="btnAgain">再来一局</button>
+        <button type="button" class="btn" id="btnBackMenu">返回主菜单</button>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="js/game.js"></script>
+</body>
+</html>

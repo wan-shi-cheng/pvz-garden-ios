@@ -1,0 +1,11 @@
+{
+  "appId": "com.wanshicheng.pvzios",
+  "appName": "花园保卫战",
+  "webDir": "www",
+  "backgroundColor": "#16301a",
+  "ios": {
+    "contentInset": "never",
+    "scrollEnabled": false,
+    "allowsLinkPreview": false
+  }
+}
